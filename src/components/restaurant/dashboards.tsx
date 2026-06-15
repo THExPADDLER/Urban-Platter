@@ -498,9 +498,11 @@ export function AdminSettings() {
 
 export function AdminStaff() {
   const [accounts, setAccounts] = useState<StaffUser[]>([]);
-  const [draft, setDraft] = useState({ name: "", username: "", password: "", role: "KITCHEN" as StaffRole });
+  const [draft, setDraft] = useState({ name: "", userId: "", pin: "", role: "KITCHEN" as StaffRole });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [showCreate, setShowCreate] = useState(false);
+  const [pinEditor, setPinEditor] = useState<{ id: string; name: string; pin: string } | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -542,8 +544,32 @@ export function AdminStaff() {
     }
 
     setAccounts((current) => [payload.account!, ...current]);
-    setDraft({ name: "", username: "", password: "", role: "KITCHEN" });
-    setMessage(`Created login for ${payload.account.username}. Share the username and password with that staff member.`);
+    setDraft({ name: "", userId: "", pin: "", role: "KITCHEN" });
+    setShowCreate(false);
+    setMessage(`Created login for staff ID ${payload.account.userId}. Share the 7 digit PIN with that staff member.`);
+    setSaving(false);
+  }
+
+  async function changePin(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!pinEditor) return;
+    setSaving(true);
+    setError("");
+    setMessage("");
+    const response = await fetch("/api/staff/accounts", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: pinEditor.id, pin: pinEditor.pin }),
+    });
+    const payload = (await response.json().catch(() => null)) as { account?: StaffUser; error?: string } | null;
+    if (!response.ok || !payload?.account) {
+      setError(payload?.error ?? "Unable to update PIN.");
+      setSaving(false);
+      return;
+    }
+    setAccounts((current) => current.map((account) => account.id === payload.account!.id ? payload.account! : account));
+    setPinEditor(null);
+    setMessage(`PIN changed for ${payload.account.name}.`);
     setSaving(false);
   }
 
@@ -557,41 +583,18 @@ export function AdminStaff() {
   }
 
   return (
-    <ManagementPage title="Staff user management" subtitle="Create username and password logins for Admin, Kitchen and Cashier roles.">
-      <div className="grid gap-5 lg:grid-cols-[0.9fr_1.1fr]">
-        <Card className="p-5">
-          <h2 className="font-serif text-2xl">Create staff login</h2>
-          <p className="mt-2 text-sm text-cream/55">Each user signs in with their own username and password. Their role controls which dashboard opens.</p>
-          <form className="mt-5 grid gap-4" onSubmit={createAccount}>
-            <Field label="Staff Name">
-              <Input value={draft.name} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))} placeholder="Chef Dev" />
-            </Field>
-            <Field label="Username">
-              <Input value={draft.username} onChange={(event) => setDraft((current) => ({ ...current, username: event.target.value }))} placeholder="kitchen01" autoComplete="off" />
-            </Field>
-            <Field label="Password">
-              <Input value={draft.password} onChange={(event) => setDraft((current) => ({ ...current, password: event.target.value }))} placeholder="Minimum 6 characters" type="password" autoComplete="new-password" />
-            </Field>
-            <Field label="Role">
-              <select className="h-11 rounded-lg border border-white/10 bg-black/50 px-3 text-sm text-cream" value={draft.role} onChange={(event) => setDraft((current) => ({ ...current, role: event.target.value as StaffRole }))}>
-                {staffRoles.map((role) => <option key={role} value={role}>{roleLabel(role)}</option>)}
-              </select>
-            </Field>
-            {error ? <p className="rounded-lg border border-red-400/30 bg-red-400/10 p-3 text-sm text-red-100">{error}</p> : null}
-            {message ? <p className="rounded-lg border border-emerald-400/30 bg-emerald-400/10 p-3 text-sm text-emerald-100">{message}</p> : null}
-            <Button disabled={saving || !draft.name || !draft.username || draft.password.length < 6}>
-              {saving ? "Creating..." : "Create staff account"}
-            </Button>
-          </form>
-        </Card>
-
+    <ManagementPage title="Staff user management" subtitle="Admin creates numeric staff IDs and 7 digit PINs for Waiter, Kitchen, Cashier, Admin and Super Admin roles.">
+      <div className="grid gap-5">
         <Card className="p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-serif text-2xl">Active staff logins</h2>
-              <p className="mt-1 text-sm text-cream/50">Passwords are never displayed after creation.</p>
+              <p className="mt-1 text-sm text-cream/50">PINs are never displayed after creation. Only admin can change them.</p>
             </div>
-            <Button variant="outline" onClick={loadAccounts}>Refresh</Button>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => setShowCreate(true)}><Plus size={16} /> Create staff</Button>
+              <Button variant="outline" onClick={loadAccounts}>Refresh</Button>
+            </div>
           </div>
 
           <div className="mt-5 grid gap-3">
@@ -602,7 +605,7 @@ export function AdminStaff() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h3 className="font-serif text-xl">{account.name}</h3>
-                    <p className="text-sm text-cream/50">@{account.username ?? "not-set"} - {account.active ? "Active" : "Disabled"}</p>
+                    <p className="text-sm text-cream/50">User ID {account.userId ?? account.username ?? "not-set"} - {account.active ? "Active" : "Disabled"}</p>
                   </div>
                   <Badge>{roleLabel(account.role)}</Badge>
                 </div>
@@ -612,8 +615,11 @@ export function AdminStaff() {
                   <span>Billing: <strong className="text-cream">{canAccess(account.role, "billing") ? "Yes" : "No"}</strong></span>
                 </div>
                 <div className="mt-4 flex flex-wrap gap-2">
-                  <Button size="sm" variant="outline" onClick={() => alert(`Username: ${account.username}\nUse the password set at creation time.`)}>
-                    Show username
+                  <Button size="sm" variant="outline" onClick={() => alert(`Staff user ID: ${account.userId ?? account.username}\nPIN is hidden. Admin can change it from this page.`)}>
+                    Show user ID
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => setPinEditor({ id: account.id, name: account.name, pin: "" })}>
+                    Change PIN
                   </Button>
                   <Button size="sm" variant="danger" onClick={() => deleteAccount(account)}>
                     <Trash2 size={14} /> Delete
@@ -624,6 +630,63 @@ export function AdminStaff() {
           </div>
         </Card>
       </div>
+
+      {showCreate ? (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 backdrop-blur">
+          <Card className="w-full max-w-xl p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="font-serif text-3xl">Create staff</h2>
+                <p className="mt-1 text-sm text-cream/55">Set role, name, numeric user ID and a 7 digit PIN.</p>
+              </div>
+              <Button variant="ghost" size="sm" onClick={() => setShowCreate(false)}>Close</Button>
+            </div>
+            <form className="mt-5 grid gap-4" onSubmit={createAccount}>
+              <Field label="Role">
+                <select className="h-11 rounded-lg border border-white/10 bg-black/50 px-3 text-sm text-cream" value={draft.role} onChange={(event) => setDraft((current) => ({ ...current, role: event.target.value as StaffRole }))}>
+                  {staffRoles.map((role) => <option key={role} value={role}>{roleLabel(role)}</option>)}
+                </select>
+              </Field>
+              <Field label="Staff Name">
+                <Input value={draft.name} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))} placeholder="Chef Dev" />
+              </Field>
+              <Field label="Numeric User ID">
+                <Input value={draft.userId} onChange={(event) => setDraft((current) => ({ ...current, userId: event.target.value.replace(/\D/g, "") }))} placeholder="400001" inputMode="numeric" autoComplete="off" />
+              </Field>
+              <Field label="7 digit PIN">
+                <Input value={draft.pin} onChange={(event) => setDraft((current) => ({ ...current, pin: event.target.value.replace(/\D/g, "").slice(0, 7) }))} placeholder="1234567" type="password" inputMode="numeric" maxLength={7} autoComplete="new-password" />
+              </Field>
+              {error ? <p className="rounded-lg border border-red-400/30 bg-red-400/10 p-3 text-sm text-red-100">{error}</p> : null}
+              <Button disabled={saving || !draft.name || !draft.userId || draft.pin.length !== 7}>
+                {saving ? "Saving..." : "Save staff"}
+              </Button>
+            </form>
+          </Card>
+        </div>
+      ) : null}
+
+      {pinEditor ? (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 backdrop-blur">
+          <Card className="w-full max-w-md p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="font-serif text-3xl">Change PIN</h2>
+                <p className="mt-1 text-sm text-cream/55">Only admin can change the PIN for {pinEditor.name}.</p>
+              </div>
+              <Button variant="ghost" size="sm" onClick={() => setPinEditor(null)}>Close</Button>
+            </div>
+            <form className="mt-5 grid gap-4" onSubmit={changePin}>
+              <Field label="New 7 digit PIN">
+                <Input value={pinEditor.pin} onChange={(event) => setPinEditor((current) => current ? { ...current, pin: event.target.value.replace(/\D/g, "").slice(0, 7) } : current)} placeholder="7654321" type="password" inputMode="numeric" maxLength={7} />
+              </Field>
+              {error ? <p className="rounded-lg border border-red-400/30 bg-red-400/10 p-3 text-sm text-red-100">{error}</p> : null}
+              <Button disabled={saving || pinEditor.pin.length !== 7}>{saving ? "Changing..." : "Change PIN"}</Button>
+            </form>
+          </Card>
+        </div>
+      ) : null}
+
+      {message ? <p className="mt-5 rounded-lg border border-emerald-400/30 bg-emerald-400/10 p-3 text-sm text-emerald-100">{message}</p> : null}
     </ManagementPage>
   );
 }
@@ -752,9 +815,10 @@ export function WaiterDashboard() {
 }
 
 export function KitchenDashboard() {
-  const [orders, setOrders] = useState<Order[]>(demoOrders);
+  const [orders, setOrders] = useState<Order[]>([]);
   const groups = ["New Orders", "Accepted", "Preparing", "Ready", "Served"] as const;
-  const [notice, setNotice] = useState("Realtime listener ready");
+  const [notice, setNotice] = useState("No orders till now. Kitchen queue is listening.");
+  const [popupOrder, setPopupOrder] = useState<Order | null>(null);
 
   function patchOrder(orderId: string, patch: Partial<Order>) {
     setOrders((current) => current.map((order) => (order.id === orderId ? { ...order, ...patch } : order)));
@@ -786,15 +850,24 @@ export function KitchenDashboard() {
       items: source.items.map((entry, index) => ({ ...entry, lineId: `incoming-${Date.now()}-${index}`, status: "Pending" })),
     };
     setOrders((current) => [next, ...current]);
-    setNotice("New order arrived with sound alert");
+    setPopupOrder(next);
+    setNotice(`SIREN: New order arrived for ${next.tableId}.`);
+    window.setTimeout(() => setPopupOrder(null), 4500);
     if ("Notification" in window && Notification.permission === "granted") {
-      new Notification("Urban Platter Kitchen", { body: `${next.tableId} added more items.` });
+      new Notification("Urban Platter Kitchen", { body: `${next.tableId} new order received.` });
     }
   }
 
   return (
     <AppShell mode="staff">
       <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+        {popupOrder ? (
+          <div className="fixed right-4 top-24 z-50 max-w-sm rounded-2xl border border-yellow-400/50 bg-yellow-400/15 p-4 text-yellow-100 shadow-2xl shadow-yellow-400/20 backdrop-blur">
+            <p className="text-xs uppercase tracking-[0.22em]">Kitchen siren</p>
+            <h2 className="mt-2 font-serif text-2xl">New order received</h2>
+            <p className="mt-1 text-sm">{popupOrder.tableId} - Queue #{popupOrder.queueNumber}</p>
+          </div>
+        ) : null}
         <div className="mb-6 flex items-center justify-between">
           <div><Badge>Kitchen Staff</Badge><h1 className="mt-3 font-serif text-4xl">Kitchen fireline</h1></div>
           <div className="flex flex-wrap gap-2">
@@ -803,6 +876,15 @@ export function KitchenDashboard() {
           </div>
         </div>
         <div className="mb-4 rounded-2xl border border-gold/20 bg-gold/10 p-3 text-sm text-gold">{notice}</div>
+        {!orders.length ? (
+          <Card className="mb-5 grid min-h-52 place-items-center p-8 text-center">
+            <div>
+              <CookingPot className="mx-auto text-gold" size={42} />
+              <h2 className="mt-4 font-serif text-3xl">No orders till now</h2>
+              <p className="mt-2 max-w-md text-sm text-cream/55">When a customer places an order, this iPad screen will show a siren popup and the order will enter New Orders.</p>
+            </div>
+          </Card>
+        ) : null}
         <div className="grid gap-5 xl:grid-cols-5">
           {groups.map((group) => (
             <Card
@@ -1001,7 +1083,15 @@ function OrderBoard({
           <div className="mt-4 flex flex-wrap gap-2">
             {kitchen && (
               <>
-                <Button size="sm" onClick={() => onStatus?.(order.id, nextKitchenStatus(order.status))}><Check size={14} /> Next status</Button>
+                {(order.kitchenColumn === "New Orders" || order.status === "Payment Verifying" || order.status === "Order Accepted") && (
+                  <Button size="sm" onClick={() => onStatus?.(order.id, "Preparing")}><Check size={14} /> Start Preparing</Button>
+                )}
+                {order.status === "Preparing" && (
+                  <Button size="sm" onClick={() => onStatus?.(order.id, "Ready")}><Check size={14} /> Mark Completed</Button>
+                )}
+                {order.status === "Ready" && (
+                  <Button size="sm" variant="outline" onClick={() => onStatus?.(order.id, "Served")}><Check size={14} /> Mark Served</Button>
+                )}
                 <Button size="sm" variant="outline" onClick={() => onTimer?.(order.id, Math.max(0, order.estimatedMinutes + 5))}><Clock size={14} /> +5 min</Button>
                 <Button size="sm" variant="outline" onClick={() => onTimer?.(order.id, Math.max(0, order.estimatedMinutes - 5))}><Clock size={14} /> -5 min</Button>
               </>

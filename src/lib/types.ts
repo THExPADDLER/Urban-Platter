@@ -161,6 +161,7 @@ export interface StaffUser {
   id: string;
   name: string;
   username?: string;
+  userId?: string;
   role: StaffRole;
   permissions: string[];
   active: boolean;

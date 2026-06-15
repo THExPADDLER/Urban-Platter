@@ -24,8 +24,8 @@ export function StaffLoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [role, setRole] = useState<StaffRole>("ADMIN");
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
+  const [userId, setUserId] = useState("");
+  const [staffPin, setStaffPin] = useState("");
   const [pin, setPin] = useState("");
   const [mode, setMode] = useState<"credentials" | "pin">("credentials");
   const [error, setError] = useState("");
@@ -48,7 +48,7 @@ export function StaffLoginForm() {
     const response = await fetch("/api/staff/session", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(mode === "credentials" ? { username, password } : { pin, role }),
+      body: JSON.stringify(mode === "credentials" ? { userId, pin: staffPin } : { pin, role }),
     });
 
     const payload = (await response.json().catch(() => null)) as { error?: string; role?: StaffRole } | null;
@@ -84,12 +84,12 @@ export function StaffLoginForm() {
             <LockKeyhole size={28} />
           </div>
           <h2 className="font-serif text-3xl">Unlock staff portal</h2>
-          <p className="mt-2 text-sm text-cream/55">Use a staff username and password created from Admin &gt; Staff. Customer table tokens are not accepted here.</p>
+          <p className="mt-2 text-sm text-cream/55">Use the numeric staff ID and 7 digit PIN created from Admin &gt; Staff. Customer table tokens are not accepted here.</p>
 
           <form className="mt-6 space-y-5" onSubmit={submit}>
             <div className="grid grid-cols-2 gap-2 rounded-full border border-white/10 bg-black/30 p-1">
               <button type="button" onClick={() => setMode("credentials")} className={cn("rounded-full px-3 py-2 text-sm", mode === "credentials" ? "bg-gold text-black" : "text-cream/60")}>
-                Username
+                Staff ID
               </button>
               <button type="button" onClick={() => setMode("pin")} className={cn("rounded-full px-3 py-2 text-sm", mode === "pin" ? "bg-gold text-black" : "text-cream/60")}>
                 Admin PIN
@@ -99,25 +99,28 @@ export function StaffLoginForm() {
             {mode === "credentials" ? (
               <>
                 <div>
-                  <label className="text-xs uppercase tracking-[0.22em] text-cream/45" htmlFor="staff-username">Username</label>
+                  <label className="text-xs uppercase tracking-[0.22em] text-cream/45" htmlFor="staff-user-id">Staff User ID</label>
                   <Input
-                    id="staff-username"
+                    id="staff-user-id"
                     className="mt-3"
-                    value={username}
-                    onChange={(event) => setUsername(event.target.value)}
-                    placeholder="for example kitchen01"
+                    value={userId}
+                    onChange={(event) => setUserId(event.target.value.replace(/\D/g, ""))}
+                    placeholder="Numeric ID, example 400001"
+                    inputMode="numeric"
                     autoComplete="username"
                   />
                 </div>
                 <div>
-                  <label className="text-xs uppercase tracking-[0.22em] text-cream/45" htmlFor="staff-password">Password</label>
+                  <label className="text-xs uppercase tracking-[0.22em] text-cream/45" htmlFor="staff-login-pin">7 digit PIN</label>
                   <Input
-                    id="staff-password"
+                    id="staff-login-pin"
                     className="mt-3"
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    placeholder="Enter password"
+                    value={staffPin}
+                    onChange={(event) => setStaffPin(event.target.value.replace(/\D/g, "").slice(0, 7))}
+                    placeholder="Enter 7 digit PIN"
                     type="password"
+                    inputMode="numeric"
+                    maxLength={7}
                     autoComplete="current-password"
                   />
                 </div>
@@ -163,7 +166,7 @@ export function StaffLoginForm() {
 
             {error ? <p className="rounded-lg border border-red-400/30 bg-red-400/10 p-3 text-sm text-red-100">{error}</p> : null}
 
-            <Button className="w-full" disabled={loading || (mode === "credentials" ? !username || !password : !pin)}>
+            <Button className="w-full" disabled={loading || (mode === "credentials" ? !userId || staffPin.length !== 7 : !pin)}>
               {loading ? "Checking..." : "Enter staff dashboard"}
             </Button>
           </form>

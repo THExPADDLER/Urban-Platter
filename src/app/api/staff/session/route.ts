@@ -5,13 +5,13 @@ import { verifyStaffAccount } from "@/lib/staff-accounts";
 const SESSION_MAX_AGE = 8 * 60 * 60;
 
 export async function POST(request: NextRequest) {
-  const body = (await request.json().catch(() => null)) as { pin?: string; role?: string; username?: string; password?: string } | null;
+  const body = (await request.json().catch(() => null)) as { pin?: string; role?: string; username?: string; userId?: string; password?: string } | null;
   const configuredPin = process.env.STAFF_ACCESS_PIN;
 
-  if (body?.username && body.password) {
-    const account = verifyStaffAccount(body.username, body.password);
+  if ((body?.userId || body?.username) && body.pin) {
+    const account = verifyStaffAccount(body.userId ?? body.username ?? "", body.pin);
     if (!account) {
-      return NextResponse.json({ error: "Invalid username or password." }, { status: 401 });
+      return NextResponse.json({ error: "Invalid staff ID or PIN." }, { status: 401 });
     }
     return createStaffSession(account.role);
   }
