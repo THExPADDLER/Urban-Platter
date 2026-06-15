@@ -1,0 +1,96 @@
+"use client";
+
+import Link from "next/link";
+import { motion } from "framer-motion";
+import { ChefHat, LayoutDashboard, ShoppingBag, ShieldCheck, Utensils } from "lucide-react";
+import { useRestaurantStore, selectCartWithMandatoryWater } from "@/store/restaurant-store";
+import { Button } from "@/components/ui/button";
+
+type ShellMode = "landing" | "customer" | "admin" | "staff";
+
+export function AppShell({
+  children,
+  compact = false,
+  mode = "customer",
+}: {
+  children: React.ReactNode;
+  compact?: boolean;
+  mode?: ShellMode;
+}) {
+  const cartCount = useRestaurantStore((state) => selectCartWithMandatoryWater(state.cart).reduce((sum, entry) => sum + entry.quantity, 0));
+  const navLinks = {
+    landing: [
+      ["Customer demo", "/order/TBL-05?token=tbl05-premium-8f2a"],
+      ["Admin portal", "/admin"],
+      ["Staff portal", "/kitchen"],
+    ],
+    customer: [
+      ["Menu", "/menu"],
+      ["Track order", "/track-order"],
+    ],
+    admin: [
+      ["Overview", "/admin"],
+      ["Orders", "/admin/orders"],
+      ["Menu", "/admin/menu"],
+      ["Tables", "/admin/tables"],
+      ["Analytics", "/admin/analytics"],
+      ["Settings", "/admin/settings"],
+    ],
+    staff: [
+      ["Kitchen", "/kitchen"],
+      ["Cashier", "/cashier"],
+    ],
+  } satisfies Record<ShellMode, string[][]>;
+
+  const portalBadge = {
+    landing: "Restaurant platform",
+    customer: "Table ordering",
+    admin: "Admin portal",
+    staff: "Staff operations",
+  }[mode];
+
+  return (
+    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(212,175,55,0.18),transparent_28%),#0F0F0F] text-cream">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-black/65 backdrop-blur-xl">
+        <nav className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
+          <Link href={mode === "admin" ? "/admin" : mode === "staff" ? "/kitchen" : "/"} className="flex items-center gap-3">
+            <span className="grid h-10 w-10 place-items-center rounded-full border border-gold/40 bg-gold/10 text-gold">
+              {mode === "admin" ? <LayoutDashboard size={20} /> : mode === "staff" ? <Utensils size={20} /> : <ChefHat size={20} />}
+            </span>
+            <span>
+              <span className="block font-serif text-xl leading-none text-cream">Urban Platter</span>
+              <span className="text-xs uppercase tracking-[0.28em] text-gold">{portalBadge}</span>
+            </span>
+          </Link>
+          {!compact && (
+            <div className="order-3 flex w-full items-center gap-2 overflow-x-auto pt-2 md:order-none md:w-auto md:pt-0">
+              {navLinks[mode].map(([label, href]) => (
+                <Link key={href} className="shrink-0 rounded-full px-3 py-2 text-sm text-cream/75 hover:bg-white/5 hover:text-gold" href={href}>
+                  {label}
+                </Link>
+              ))}
+            </div>
+          )}
+          {mode === "customer" || mode === "landing" ? (
+            <Button asChild variant="outline" size="sm">
+              <Link href="/cart">
+                <ShoppingBag size={16} /> {cartCount}
+              </Link>
+            </Button>
+          ) : (
+            <Button asChild variant="outline" size="sm">
+              <Link href={mode === "admin" ? "/admin" : "/kitchen"}>{mode === "admin" ? "Admin" : "Staff"}</Link>
+            </Button>
+          )}
+        </nav>
+      </header>
+      <motion.main initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }}>
+        {children}
+      </motion.main>
+      <footer className="border-t border-white/10 px-4 py-8 text-center text-sm text-cream/50">
+        <ShieldCheck className="mx-auto mb-2 text-gold" size={18} />
+        Secure QR sessions expire after 2 hours or when the cashier closes the table.
+      </footer>
+    </div>
+  );
+}

@@ -1,0 +1,83 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function staffRole(role) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/staffUsers/$(request.auth.uid))
+        && get(/databases/$(database)/documents/staffUsers/$(request.auth.uid)).data.role == role;
+    }
+
+    function anyStaff() {
+      return staffRole("kitchen") || staffRole("cashier") || staffRole("admin");
+    }
+
+    match /restaurants/{restaurantId} {
+      allow read: if true;
+      allow write: if staffRole("admin");
+    }
+
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if staffRole("admin");
+    }
+
+    match /menuItems/{itemId} {
+      allow read: if true;
+      allow write: if staffRole("admin");
+    }
+
+    match /tables/{tableId} {
+      allow read: if anyStaff();
+      allow write: if staffRole("admin") || staffRole("cashier");
+    }
+
+    match /tableTokens/{tableId} {
+      allow read, write: if staffRole("admin");
+    }
+
+    match /tableSessions/{sessionId} {
+      allow create: if true;
+      allow read, update: if anyStaff();
+    }
+
+    match /orders/{orderId} {
+      allow create: if true;
+      allow read, update: if anyStaff();
+    }
+
+    match /payments/{paymentId} {
+      allow create: if true;
+      allow read, update: if staffRole("cashier") || staffRole("admin");
+    }
+
+    match /serviceRequests/{requestId} {
+      allow create: if true;
+      allow read, update: if anyStaff();
+    }
+
+    match /notifications/{notificationId} {
+      allow read, update: if anyStaff();
+      allow create: if true;
+    }
+
+    match /analytics/{docId} {
+      allow read: if staffRole("admin");
+      allow write: if false;
+    }
+
+    match /users/{userId} {
+      allow read, update: if signedIn() && request.auth.uid == userId;
+      allow create: if signedIn();
+    }
+
+    match /staffUsers/{userId} {
+      allow read: if signedIn() && (request.auth.uid == userId || staffRole("admin"));
+      allow write: if staffRole("admin");
+    }
+  }
+}
