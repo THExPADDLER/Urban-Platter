@@ -34,6 +34,7 @@ export function AppShell({
       ["Menu", "/admin/menu"],
       ["Tables", "/admin/tables"],
       ["Analytics", "/admin/analytics"],
+      ["Staff", "/admin/staff"],
       ["Settings", "/admin/settings"],
     ],
     staff: [

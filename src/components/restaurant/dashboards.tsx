@@ -21,8 +21,9 @@ import {
   X,
 } from "lucide-react";
 import { categories, demoOrders, menuItems, restaurantSettings, serviceRequests, staffUsers, tables } from "@/lib/data";
-import { DiningTable, ItemStatus, KitchenColumn, MenuItem, Order, OrderStatus, PaymentStatus, RestaurantSettings, ServiceRequest } from "@/lib/types";
+import { DiningTable, ItemStatus, KitchenColumn, MenuItem, Order, OrderStatus, PaymentStatus, RestaurantSettings, ServiceRequest, StaffRole, StaffUser } from "@/lib/types";
 import { canAccess, roleLabel } from "@/lib/rbac";
+import { staffRoles } from "@/lib/staff-auth";
 import { cn, currency, minutesFromNow } from "@/lib/utils";
 import { AppShell } from "@/components/layout/app-shell";
 import { Badge } from "@/components/ui/badge";
@@ -490,6 +491,138 @@ export function AdminSettings() {
             </div>
           </Card>
         </div>
+      </div>
+    </ManagementPage>
+  );
+}
+
+export function AdminStaff() {
+  const [accounts, setAccounts] = useState<StaffUser[]>([]);
+  const [draft, setDraft] = useState({ name: "", username: "", password: "", role: "KITCHEN" as StaffRole });
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  async function loadAccounts() {
+    setLoading(true);
+    setError("");
+    const response = await fetch("/api/staff/accounts", { cache: "no-store" });
+    if (!response.ok) {
+      setError("Unable to load staff accounts. Please login again as Admin or Super Admin.");
+      setLoading(false);
+      return;
+    }
+    const payload = (await response.json()) as { accounts: StaffUser[] };
+    setAccounts(payload.accounts);
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    loadAccounts();
+  }, []);
+
+  async function createAccount(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    setMessage("");
+
+    const response = await fetch("/api/staff/accounts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(draft),
+    });
+    const payload = (await response.json().catch(() => null)) as { account?: StaffUser; error?: string } | null;
+
+    if (!response.ok || !payload?.account) {
+      setError(payload?.error ?? "Unable to create staff account.");
+      setSaving(false);
+      return;
+    }
+
+    setAccounts((current) => [payload.account!, ...current]);
+    setDraft({ name: "", username: "", password: "", role: "KITCHEN" });
+    setMessage(`Created login for ${payload.account.username}. Share the username and password with that staff member.`);
+    setSaving(false);
+  }
+
+  async function deleteAccount(account: StaffUser) {
+    const response = await fetch(`/api/staff/accounts?id=${encodeURIComponent(account.id)}`, { method: "DELETE" });
+    if (!response.ok) {
+      setError("Unable to delete this account.");
+      return;
+    }
+    setAccounts((current) => current.filter((entry) => entry.id !== account.id));
+  }
+
+  return (
+    <ManagementPage title="Staff user management" subtitle="Create username and password logins for Admin, Kitchen and Cashier roles.">
+      <div className="grid gap-5 lg:grid-cols-[0.9fr_1.1fr]">
+        <Card className="p-5">
+          <h2 className="font-serif text-2xl">Create staff login</h2>
+          <p className="mt-2 text-sm text-cream/55">Each user signs in with their own username and password. Their role controls which dashboard opens.</p>
+          <form className="mt-5 grid gap-4" onSubmit={createAccount}>
+            <Field label="Staff Name">
+              <Input value={draft.name} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))} placeholder="Chef Dev" />
+            </Field>
+            <Field label="Username">
+              <Input value={draft.username} onChange={(event) => setDraft((current) => ({ ...current, username: event.target.value }))} placeholder="kitchen01" autoComplete="off" />
+            </Field>
+            <Field label="Password">
+              <Input value={draft.password} onChange={(event) => setDraft((current) => ({ ...current, password: event.target.value }))} placeholder="Minimum 6 characters" type="password" autoComplete="new-password" />
+            </Field>
+            <Field label="Role">
+              <select className="h-11 rounded-lg border border-white/10 bg-black/50 px-3 text-sm text-cream" value={draft.role} onChange={(event) => setDraft((current) => ({ ...current, role: event.target.value as StaffRole }))}>
+                {staffRoles.map((role) => <option key={role} value={role}>{roleLabel(role)}</option>)}
+              </select>
+            </Field>
+            {error ? <p className="rounded-lg border border-red-400/30 bg-red-400/10 p-3 text-sm text-red-100">{error}</p> : null}
+            {message ? <p className="rounded-lg border border-emerald-400/30 bg-emerald-400/10 p-3 text-sm text-emerald-100">{message}</p> : null}
+            <Button disabled={saving || !draft.name || !draft.username || draft.password.length < 6}>
+              {saving ? "Creating..." : "Create staff account"}
+            </Button>
+          </form>
+        </Card>
+
+        <Card className="p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-serif text-2xl">Active staff logins</h2>
+              <p className="mt-1 text-sm text-cream/50">Passwords are never displayed after creation.</p>
+            </div>
+            <Button variant="outline" onClick={loadAccounts}>Refresh</Button>
+          </div>
+
+          <div className="mt-5 grid gap-3">
+            {loading ? <Card className="p-4 text-sm text-cream/55">Loading staff accounts...</Card> : null}
+            {!loading && !accounts.length ? <Card className="p-4 text-sm text-cream/55">No staff accounts yet.</Card> : null}
+            {accounts.map((account) => (
+              <div key={account.id} className="rounded-lg border border-white/10 bg-black/20 p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h3 className="font-serif text-xl">{account.name}</h3>
+                    <p className="text-sm text-cream/50">@{account.username ?? "not-set"} - {account.active ? "Active" : "Disabled"}</p>
+                  </div>
+                  <Badge>{roleLabel(account.role)}</Badge>
+                </div>
+                <div className="mt-3 grid gap-2 text-xs text-cream/55 sm:grid-cols-3">
+                  <span>Admin: <strong className="text-cream">{canAccess(account.role, "settings") ? "Yes" : "No"}</strong></span>
+                  <span>Kitchen: <strong className="text-cream">{canAccess(account.role, "kitchen") ? "Yes" : "No"}</strong></span>
+                  <span>Billing: <strong className="text-cream">{canAccess(account.role, "billing") ? "Yes" : "No"}</strong></span>
+                </div>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Button size="sm" variant="outline" onClick={() => alert(`Username: ${account.username}\nUse the password set at creation time.`)}>
+                    Show username
+                  </Button>
+                  <Button size="sm" variant="danger" onClick={() => deleteAccount(account)}>
+                    <Trash2 size={14} /> Delete
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
       </div>
     </ManagementPage>
   );

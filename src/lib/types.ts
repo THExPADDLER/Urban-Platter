@@ -160,9 +160,11 @@ export interface TableBill {
 export interface StaffUser {
   id: string;
   name: string;
+  username?: string;
   role: StaffRole;
   permissions: string[];
   active: boolean;
+  createdAt?: string;
 }
 
 export interface RestaurantSettings {

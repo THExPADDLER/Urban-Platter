@@ -1,11 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isStaffRole, STAFF_ROLE_COOKIE, STAFF_SESSION_COOKIE, STAFF_SESSION_VALUE } from "@/lib/staff-auth";
+import { verifyStaffAccount } from "@/lib/staff-accounts";
 
 const SESSION_MAX_AGE = 8 * 60 * 60;
 
 export async function POST(request: NextRequest) {
-  const body = (await request.json().catch(() => null)) as { pin?: string; role?: string } | null;
+  const body = (await request.json().catch(() => null)) as { pin?: string; role?: string; username?: string; password?: string } | null;
   const configuredPin = process.env.STAFF_ACCESS_PIN;
+
+  if (body?.username && body.password) {
+    const account = verifyStaffAccount(body.username, body.password);
+    if (!account) {
+      return NextResponse.json({ error: "Invalid username or password." }, { status: 401 });
+    }
+    return createStaffSession(account.role);
+  }
 
   if (!configuredPin) {
     return NextResponse.json({ error: "Staff access is not configured. Set STAFF_ACCESS_PIN on the server." }, { status: 500 });
@@ -15,6 +24,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid staff PIN or role." }, { status: 401 });
   }
 
+  return createStaffSession(body.role);
+}
+
+function createStaffSession(role: string) {
   const response = NextResponse.json({ ok: true });
   const secure = process.env.NODE_ENV === "production";
 
@@ -25,7 +38,8 @@ export async function POST(request: NextRequest) {
     sameSite: "lax",
     secure,
   });
-  response.cookies.set(STAFF_ROLE_COOKIE, body.role, {
+  response.cookies.set(STAFF_ROLE_COOKIE, role,
+  {
     httpOnly: true,
     maxAge: SESSION_MAX_AGE,
     path: "/",
