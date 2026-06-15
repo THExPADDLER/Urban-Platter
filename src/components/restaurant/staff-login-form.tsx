@@ -33,8 +33,8 @@ export function StaffLoginForm() {
 
   const nextPath = useMemo(() => {
     const requested = searchParams.get("next");
-    if (!requested || !requested.startsWith("/")) return "/admin";
-    if (requested.startsWith("//")) return "/admin";
+    if (!requested || !requested.startsWith("/")) return "/restaurent-control-room/admin";
+    if (requested.startsWith("//")) return "/restaurent-control-room/admin";
     return requested;
   }, [searchParams]);
 
@@ -174,9 +174,14 @@ export function StaffLoginForm() {
 }
 
 function defaultRouteForRole(role: StaffRole | undefined, fallback: string) {
-  if (fallback !== "/admin") return fallback;
-  if (role === "WAITER") return "/waiter";
-  if (role === "KITCHEN") return "/kitchen";
-  if (role === "CASHIER") return "/cashier";
+  if (fallback === "/waiter" && role === "WAITER") return "/restaurent-control-room/waiter";
+  if (fallback === "/kitchen" && role === "KITCHEN") return "/restaurent-control-room/kitchen";
+  if (fallback === "/cashier" && role === "CASHIER") return "/restaurent-control-room/cashier";
+  if (fallback !== "/restaurent-control-room/admin" && fallback !== "/admin") return fallback;
+  if (role === "SUPER_ADMIN") return "/restaurent-control-room/super-admin";
+  if (role === "WAITER") return "/restaurent-control-room/waiter";
+  if (role === "KITCHEN") return "/restaurent-control-room/kitchen";
+  if (role === "CASHIER") return "/restaurent-control-room/cashier";
+  if (role === "ADMIN") return "/restaurent-control-room/admin";
   return fallback;
 }

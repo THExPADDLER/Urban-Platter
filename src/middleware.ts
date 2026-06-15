@@ -25,7 +25,7 @@ export function middleware(request: NextRequest) {
 
 function redirectToStaffLogin(request: NextRequest, reason: "login" | "role") {
   const loginUrl = request.nextUrl.clone();
-  loginUrl.pathname = "/restaurant-control-room";
+  loginUrl.pathname = "/restaurent-control-room";
   loginUrl.search = "";
   loginUrl.searchParams.set("next", `${request.nextUrl.pathname}${request.nextUrl.search}`);
   loginUrl.searchParams.set("reason", reason);
@@ -33,5 +33,15 @@ function redirectToStaffLogin(request: NextRequest, reason: "login" | "role") {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/waiter/:path*", "/kitchen/:path*", "/cashier/:path*"],
+  matcher: [
+    "/admin/:path*",
+    "/waiter/:path*",
+    "/kitchen/:path*",
+    "/cashier/:path*",
+    "/restaurent-control-room/admin/:path*",
+    "/restaurent-control-room/super-admin/:path*",
+    "/restaurent-control-room/waiter/:path*",
+    "/restaurent-control-room/kitchen/:path*",
+    "/restaurent-control-room/cashier/:path*",
+  ],
 };

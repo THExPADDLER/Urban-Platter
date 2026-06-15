@@ -19,27 +19,24 @@ export function AppShell({
 }) {
   const cartCount = useRestaurantStore((state) => selectCartWithMandatoryWater(state.cart).reduce((sum, entry) => sum + entry.quantity, 0));
   const navLinks = {
-    landing: [
-      ["Customer demo", "/order/TBL-05?token=tbl05-premium-8f2a"],
-      ["Private control room", "/restaurant-control-room"],
-    ],
+    landing: [],
     customer: [
       ["Menu", "/menu"],
       ["Track order", "/track-order"],
     ],
     admin: [
-      ["Overview", "/admin"],
-      ["Orders", "/admin/orders"],
-      ["Menu", "/admin/menu"],
-      ["Tables", "/admin/tables"],
-      ["Analytics", "/admin/analytics"],
-      ["Staff", "/admin/staff"],
-      ["Settings", "/admin/settings"],
+      ["Overview", "/restaurent-control-room/admin"],
+      ["Orders", "/restaurent-control-room/admin/orders"],
+      ["Menu", "/restaurent-control-room/admin/menu"],
+      ["Tables", "/restaurent-control-room/admin/tables"],
+      ["Analytics", "/restaurent-control-room/admin/analytics"],
+      ["Staff", "/restaurent-control-room/admin/staff"],
+      ["Settings", "/restaurent-control-room/admin/settings"],
     ],
     staff: [
-      ["Waiter", "/waiter"],
-      ["Kitchen", "/kitchen"],
-      ["Cashier", "/cashier"],
+      ["Waiter", "/restaurent-control-room/waiter"],
+      ["Kitchen", "/restaurent-control-room/kitchen"],
+      ["Cashier", "/restaurent-control-room/cashier"],
     ],
   } satisfies Record<ShellMode, string[][]>;
 
@@ -54,7 +51,7 @@ export function AppShell({
     <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(212,175,55,0.18),transparent_28%),#0F0F0F] text-cream">
       <header className="sticky top-0 z-40 border-b border-white/10 bg-black/65 backdrop-blur-xl">
         <nav className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
-          <Link href={mode === "admin" ? "/admin" : mode === "staff" ? "/restaurant-control-room" : "/"} className="flex items-center gap-3">
+          <Link href={mode === "admin" ? "/restaurent-control-room/admin" : mode === "staff" ? "/restaurent-control-room" : "/"} className="flex items-center gap-3">
             <span className="grid h-10 w-10 place-items-center rounded-full border border-gold/40 bg-gold/10 text-gold">
               {mode === "admin" ? <LayoutDashboard size={20} /> : mode === "staff" ? <Utensils size={20} /> : <ChefHat size={20} />}
             </span>
@@ -72,16 +69,18 @@ export function AppShell({
               ))}
             </div>
           )}
-          {mode === "customer" || mode === "landing" ? (
+          {mode === "customer" ? (
             <Button asChild variant="outline" size="sm">
               <Link href="/cart">
                 <ShoppingBag size={16} /> {cartCount}
               </Link>
             </Button>
+          ) : mode === "landing" ? (
+            <div className="h-9" />
           ) : (
             <div className="flex items-center gap-2">
               <Button asChild variant="outline" size="sm">
-                <Link href={mode === "admin" ? "/admin" : "/kitchen"}>{mode === "admin" ? "Admin" : "Staff"}</Link>
+                <Link href={mode === "admin" ? "/restaurent-control-room/admin" : "/restaurent-control-room/kitchen"}>{mode === "admin" ? "Admin" : "Staff"}</Link>
               </Button>
               <Button asChild variant="ghost" size="sm">
                 <Link href="/api/staff/logout"><LogOut size={16} /> Logout</Link>

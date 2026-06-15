@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { ArrowRight, BadgeIndianRupee, BellRing, ChefHat, Clock, MapPin, QrCode, ShieldCheck, Sparkles, Utensils } from "lucide-react";
+import { ArrowRight, BadgeIndianRupee, BellRing, ChefHat, Clock, MapPin, QrCode, Sparkles, Utensils } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { menuItems, tables } from "@/lib/data";
+import { menuItems } from "@/lib/data";
 import { currency } from "@/lib/utils";
 
 const ambience = [
@@ -39,12 +39,9 @@ export default function Home() {
             A premium table-service restaurant where guests browse a curated menu from their seat, order in parts, request service, and settle one clean bill at the end.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Button asChild size="lg"><Link href={tables[0].qrUrl}>Preview table QR flow <ArrowRight size={18} /></Link></Button>
+            <Button asChild size="lg"><Link href="/menu">Explore menu <ArrowRight size={18} /></Link></Button>
             <Button asChild size="lg" variant="outline"><Link href="#experience">Explore ambience</Link></Button>
           </div>
-          <Link href="/restaurant-control-room" className="mt-8 inline-flex w-fit items-center gap-2 text-sm text-cream/45 hover:text-gold">
-            <ShieldCheck size={15} /> Private restaurant control room
-          </Link>
         </div>
       </section>
 
@@ -124,7 +121,7 @@ export default function Home() {
           </div>
           <div className="grid place-items-center rounded-lg border border-gold/25 bg-cream p-6 text-black">
             <QrCode size={156} />
-            <p className="mt-3 text-center text-sm font-semibold">Secure table QR demo</p>
+            <p className="mt-3 text-center text-sm font-semibold">Secure table QR ordering</p>
           </div>
         </Card>
       </section>

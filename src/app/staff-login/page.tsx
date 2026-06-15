@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function StaffLoginPage() {
-  redirect("/restaurant-control-room");
+  redirect("/restaurent-control-room");
 }
