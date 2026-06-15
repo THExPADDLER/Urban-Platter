@@ -94,7 +94,7 @@ export function AppShell({
       </motion.main>
       <footer className="border-t border-white/10 px-4 py-8 text-center text-sm text-cream/50">
         <ShieldCheck className="mx-auto mb-2 text-gold" size={18} />
-        Secure QR sessions expire after 2 hours or when the cashier closes the table.
+        {mode === "landing" ? "Urban Platter - Fine Dining, Reimagined." : "Secure QR sessions expire after 2 hours or when the cashier closes the table."}
       </footer>
     </div>
   );

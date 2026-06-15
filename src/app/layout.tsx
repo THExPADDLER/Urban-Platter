@@ -7,8 +7,8 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const playfair = Playfair_Display({ variable: "--font-playfair", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Urban Platter | Scan. Order. Relax.",
-  description: "Premium QR-based dine-in restaurant ordering platform with secure table sessions, UPI verification, kitchen and cashier dashboards.",
+  title: "Urban Platter | Fine Dining, Reimagined.",
+  description: "Urban Platter is a premium fine-dining restaurant with warm ambience, chef-led plates and polished table service.",
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "Urban Platter", statusBarStyle: "black-translucent" },
 };

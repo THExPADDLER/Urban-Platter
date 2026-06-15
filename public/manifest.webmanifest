@@ -1,7 +1,7 @@
 {
   "name": "Urban Platter",
   "short_name": "Urban Platter",
-  "description": "Premium secure QR dine-in ordering.",
+  "description": "Fine Dining, Reimagined.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0F0F0F",
