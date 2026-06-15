@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 const roleLabels: Record<StaffRole, string> = {
   SUPER_ADMIN: "Super Admin",
   ADMIN: "Admin",
+  WAITER: "Waiter",
   KITCHEN: "Kitchen",
   CASHIER: "Cashier",
 };
@@ -50,14 +51,15 @@ export function StaffLoginForm() {
       body: JSON.stringify(mode === "credentials" ? { username, password } : { pin, role }),
     });
 
+    const payload = (await response.json().catch(() => null)) as { error?: string; role?: StaffRole } | null;
+
     if (!response.ok) {
-      const payload = (await response.json().catch(() => null)) as { error?: string } | null;
       setError(payload?.error ?? "Unable to sign in.");
       setLoading(false);
       return;
     }
 
-    router.replace(nextPath);
+    router.replace(defaultRouteForRole(payload?.role, nextPath));
     router.refresh();
   }
 
@@ -68,7 +70,7 @@ export function StaffLoginForm() {
           <Badge><ShieldCheck size={14} /> Staff protected area</Badge>
           <h1 className="mt-5 max-w-2xl font-serif text-5xl leading-tight text-cream md:text-6xl">Staff login required</h1>
           <p className="mt-5 max-w-2xl text-lg leading-8 text-cream/65">
-            Customer QR sessions only unlock table ordering. Admin, kitchen and cashier routes require a staff session before any dashboard is rendered.
+            Customer QR sessions only unlock table ordering. Waiter, kitchen, cashier, admin and super admin routes require a staff session before any dashboard is rendered.
           </p>
           {reason === "role" ? (
             <p className="mt-5 rounded-lg border border-red-400/30 bg-red-400/10 p-4 text-sm text-red-100">
@@ -82,7 +84,7 @@ export function StaffLoginForm() {
             <LockKeyhole size={28} />
           </div>
           <h2 className="font-serif text-3xl">Unlock staff portal</h2>
-          <p className="mt-2 text-sm text-cream/55">Use a staff username and password created from the admin panel. Customer table tokens are not accepted here.</p>
+          <p className="mt-2 text-sm text-cream/55">Use a staff username and password created from Admin &gt; Staff. Customer table tokens are not accepted here.</p>
 
           <form className="mt-6 space-y-5" onSubmit={submit}>
             <div className="grid grid-cols-2 gap-2 rounded-full border border-white/10 bg-black/30 p-1">
@@ -169,4 +171,12 @@ export function StaffLoginForm() {
       </section>
     </AppShell>
   );
+}
+
+function defaultRouteForRole(role: StaffRole | undefined, fallback: string) {
+  if (fallback !== "/admin") return fallback;
+  if (role === "WAITER") return "/waiter";
+  if (role === "KITCHEN") return "/kitchen";
+  if (role === "CASHIER") return "/cashier";
+  return fallback;
 }

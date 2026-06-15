@@ -2,7 +2,8 @@ import { StaffRole } from "./types";
 
 const permissions: Record<StaffRole, string[]> = {
   SUPER_ADMIN: ["*"],
-  ADMIN: ["menu", "tables", "analytics", "orders", "settings"],
+  ADMIN: ["menu", "tables", "analytics", "orders", "settings", "staff"],
+  WAITER: ["waiter", "tables", "service"],
   KITCHEN: ["kitchen"],
   CASHIER: ["payments", "billing", "tables"],
 };

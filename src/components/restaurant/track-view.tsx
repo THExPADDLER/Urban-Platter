@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { BellRing, CheckCircle2, Clock, Droplets, ReceiptText, UserRound } from "lucide-react";
+import { BellRing, CheckCircle2, Clock, Droplets, Plus, ReceiptText, UserRound } from "lucide-react";
 import { useRestaurantStore } from "@/store/restaurant-store";
 import { demoOrders } from "@/lib/data";
 import { OrderStatus } from "@/lib/types";
@@ -16,13 +17,14 @@ const statuses: OrderStatus[] = ["Payment Pending", "Payment Verifying", "Order 
 export function TrackView() {
   const currentOrder = useRestaurantStore((state) => state.currentOrder);
   const order = currentOrder ?? demoOrders[0];
+  const [serviceNotice, setServiceNotice] = useState("");
   const activeIndex = Math.max(0, statuses.indexOf(order.status));
   const pct = ((activeIndex + 1) / statuses.length) * 100;
   const requests = useMemo(() => [
-    { label: "Call Waiter", icon: UserRound },
-    { label: "Request Water", icon: Droplets },
-    { label: "Request Bill", icon: ReceiptText },
-  ], []);
+    { label: "Call Waiter", icon: UserRound, message: `Waiter alert sent for ${order.tableId}. Someone will be with you shortly.` },
+    { label: "Request Water", icon: Droplets, message: `Water request sent to waiter for ${order.tableId}.` },
+    { label: "Request Bill", icon: ReceiptText, message: `Bill request sent. Your full table bill is visible below for cashier verification.` },
+  ], [order.tableId]);
 
   return (
     <AppShell mode="customer">
@@ -68,14 +70,18 @@ export function TrackView() {
           </Card>
           <Card className="p-5">
             <h2 className="font-serif text-2xl">Service</h2>
+            {serviceNotice ? <p className="mt-3 rounded-lg border border-gold/25 bg-gold/10 p-3 text-sm text-gold">{serviceNotice}</p> : null}
             <div className="mt-4 grid gap-3">
               {requests.map((request) => (
-                <Button key={request.label} variant="outline" className="justify-start" onClick={() => alert(`${request.label} sent to cashier.`)}>
+                <Button key={request.label} variant="outline" className="justify-start" onClick={() => setServiceNotice(request.message)}>
                   <request.icon size={16} /> {request.label}
                 </Button>
               ))}
+              <Button asChild className="justify-start">
+                <Link href="/menu"><Plus size={16} /> Order more items</Link>
+              </Button>
             </div>
-            <p className="mt-4 flex items-center gap-2 text-xs text-cream/50"><BellRing size={14} /> Cashier and admin receive these in realtime.</p>
+            <p className="mt-4 flex items-center gap-2 text-xs text-cream/50"><BellRing size={14} /> Waiter receives call, water, bill and pickup alerts.</p>
           </Card>
         </div>
       </section>

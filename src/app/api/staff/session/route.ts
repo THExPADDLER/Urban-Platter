@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
 }
 
 function createStaffSession(role: string) {
-  const response = NextResponse.json({ ok: true });
+  const response = NextResponse.json({ ok: true, role });
   const secure = process.env.NODE_ENV === "production";
 
   response.cookies.set(STAFF_SESSION_COOKIE, STAFF_SESSION_VALUE, {

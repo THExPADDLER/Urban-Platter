@@ -81,6 +81,7 @@ export function verifyStaffAccount(username: string, password: string) {
 function permissionsForRole(role: StaffRole) {
   if (role === "SUPER_ADMIN") return ["*"];
   if (role === "ADMIN") return ["menu", "tables", "analytics", "orders", "settings", "staff"];
+  if (role === "WAITER") return ["waiter", "tables", "service"];
   if (role === "KITCHEN") return ["kitchen"];
   return ["payments", "billing", "tables"];
 }

@@ -1,10 +1,5 @@
-import { Suspense } from "react";
-import { StaffLoginForm } from "@/components/restaurant/staff-login-form";
+import { redirect } from "next/navigation";
 
 export default function StaffLoginPage() {
-  return (
-    <Suspense>
-      <StaffLoginForm />
-    </Suspense>
-  );
+  redirect("/restaurant-control-room");
 }

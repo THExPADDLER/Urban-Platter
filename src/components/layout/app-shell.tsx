@@ -21,8 +21,7 @@ export function AppShell({
   const navLinks = {
     landing: [
       ["Customer demo", "/order/TBL-05?token=tbl05-premium-8f2a"],
-      ["Admin portal", "/admin"],
-      ["Staff portal", "/kitchen"],
+      ["Private control room", "/restaurant-control-room"],
     ],
     customer: [
       ["Menu", "/menu"],
@@ -38,6 +37,7 @@ export function AppShell({
       ["Settings", "/admin/settings"],
     ],
     staff: [
+      ["Waiter", "/waiter"],
       ["Kitchen", "/kitchen"],
       ["Cashier", "/cashier"],
     ],
@@ -54,7 +54,7 @@ export function AppShell({
     <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(212,175,55,0.18),transparent_28%),#0F0F0F] text-cream">
       <header className="sticky top-0 z-40 border-b border-white/10 bg-black/65 backdrop-blur-xl">
         <nav className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
-          <Link href={mode === "admin" ? "/admin" : mode === "staff" ? "/kitchen" : "/"} className="flex items-center gap-3">
+          <Link href={mode === "admin" ? "/admin" : mode === "staff" ? "/restaurant-control-room" : "/"} className="flex items-center gap-3">
             <span className="grid h-10 w-10 place-items-center rounded-full border border-gold/40 bg-gold/10 text-gold">
               {mode === "admin" ? <LayoutDashboard size={20} /> : mode === "staff" ? <Utensils size={20} /> : <ChefHat size={20} />}
             </span>

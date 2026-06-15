@@ -1,5 +1,5 @@
-export type UserRole = "guest" | "customer" | "kitchen" | "cashier" | "admin";
-export type StaffRole = "SUPER_ADMIN" | "ADMIN" | "KITCHEN" | "CASHIER";
+export type UserRole = "guest" | "customer" | "waiter" | "kitchen" | "cashier" | "admin";
+export type StaffRole = "SUPER_ADMIN" | "ADMIN" | "WAITER" | "KITCHEN" | "CASHIER";
 export type FoodType = "veg" | "non-veg";
 export type TableStatus = "available" | "occupied" | "preparing-bill" | "cleaning" | "reserved";
 export type PaymentStatus =

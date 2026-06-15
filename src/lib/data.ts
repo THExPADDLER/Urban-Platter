@@ -316,6 +316,7 @@ export const restaurantSettings: RestaurantSettings = {
 export const staffUsers: StaffUser[] = [
   { id: "super-1", name: "Mira Kapoor", role: "SUPER_ADMIN", permissions: ["*"], active: true },
   { id: "admin-1", name: "Arjun Rao", role: "ADMIN", permissions: ["menu", "tables", "analytics", "orders"], active: true },
+  { id: "waiter-1", name: "Rohan Das", role: "WAITER", permissions: ["waiter", "tables", "service"], active: true },
   { id: "kitchen-1", name: "Chef Dev", role: "KITCHEN", permissions: ["kitchen"], active: true },
   { id: "cashier-1", name: "Naina Shah", role: "CASHIER", permissions: ["payments", "billing", "tables"], active: true },
 ];

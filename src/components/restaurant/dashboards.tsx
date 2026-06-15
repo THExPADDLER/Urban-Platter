@@ -628,6 +628,129 @@ export function AdminStaff() {
   );
 }
 
+export function WaiterDashboard() {
+  const [managedTables, setManagedTables] = useState<DiningTable[]>(tables.map((table) => ({ ...table, status: "available", activeOrders: 0, currentBill: 0, occupiedSince: undefined })));
+  const [requests, setRequests] = useState<ServiceRequest[]>([
+    { id: "SR-CALL-07", tableId: "TBL-07", type: "Call Waiter", status: "new", createdAt: new Date(Date.now() - 2 * 60 * 1000).toISOString() },
+    { id: "SR-WATER-03", tableId: "TBL-03", type: "Request Water", status: "new", createdAt: new Date(Date.now() - 5 * 60 * 1000).toISOString() },
+    { id: "SR-BILL-02", tableId: "TBL-02", type: "Request Bill", status: "acknowledged", createdAt: new Date(Date.now() - 9 * 60 * 1000).toISOString() },
+  ]);
+  const [readyOrders, setReadyOrders] = useState<Order[]>(demoOrders.filter((order) => order.status === "Ready" || order.kitchenColumn === "Ready"));
+  const [notice, setNotice] = useState("Waiter mobile console ready");
+
+  function updateTable(tableId: string, patch: Partial<DiningTable>) {
+    setManagedTables((current) => current.map((table) => (table.tableId === tableId ? { ...table, ...patch } : table)));
+  }
+
+  function lockTable(table: DiningTable) {
+    updateTable(table.tableId, {
+      status: "occupied",
+      activeOrders: 0,
+      currentBill: 0,
+      occupiedSince: new Date().toISOString(),
+      isActive: true,
+    });
+    setNotice(`${table.tableId} locked for guest seating. QR session is ready for scan.`);
+  }
+
+  function markVacant(table: DiningTable) {
+    updateTable(table.tableId, {
+      status: "available",
+      activeOrders: 0,
+      currentBill: 0,
+      occupiedSince: undefined,
+      isActive: false,
+    });
+    setNotice(`${table.tableId} marked vacant after guest left.`);
+  }
+
+  return (
+    <AppShell mode="staff">
+      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+        <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row">
+          <div>
+            <Badge>Waiter mobile</Badge>
+            <h1 className="mt-3 font-serif text-4xl">Floor service console</h1>
+            <p className="mt-2 text-cream/55">Lock guest tables, receive waiter/water/bill alerts, collect ready food and mark tables vacant.</p>
+          </div>
+          <Button onClick={() => setNotice("Beep alert tested on waiter device.")}><Bell size={16} /> Test beep</Button>
+        </div>
+
+        <div className="mb-5 rounded-2xl border border-gold/20 bg-gold/10 p-3 text-sm text-gold">{notice}</div>
+
+        <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
+          <Card className="p-5">
+            <h2 className="font-serif text-2xl">Table locking</h2>
+            <p className="mt-1 text-sm text-cream/50">All tables start vacant. When guests sit, lock the table before they scan the QR.</p>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {managedTables.map((table) => (
+                <div key={table.tableId} className={cn("rounded-lg border p-4", statusClass(table.status))}>
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-serif text-2xl">{table.tableId}</h3>
+                    <Badge>{table.status.replace("-", " ")}</Badge>
+                  </div>
+                  <p className="mt-2 text-xs text-cream/55">QR: {table.isActive ? "Active" : "Locked until waiter opens"}</p>
+                  <div className="mt-4 grid gap-2">
+                    <Button size="sm" disabled={table.status === "occupied"} onClick={() => lockTable(table)}>
+                      Lock guest table
+                    </Button>
+                    <Button size="sm" variant="outline" disabled={table.status === "available"} onClick={() => markVacant(table)}>
+                      Mark vacant
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          <div className="grid gap-5">
+            <Card className="p-5">
+              <h2 className="font-serif text-2xl">Guest service alerts</h2>
+              <div className="mt-4 grid gap-3">
+                {requests.map((request) => (
+                  <div key={request.id} className="rounded-lg border border-gold/20 bg-gold/5 p-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-sm">{request.type} - {request.tableId}</span>
+                      <Badge>{request.status}</Badge>
+                    </div>
+                    <p className="mt-1 text-xs text-cream/45">{Math.max(1, Math.round((Date.now() - new Date(request.createdAt).getTime()) / 60000))} min ago</p>
+                    <div className="mt-3 flex gap-2">
+                      <Button size="sm" variant="outline" onClick={() => setRequests((current) => current.map((entry) => entry.id === request.id ? { ...entry, status: "acknowledged" } : entry))}>
+                        Acknowledge
+                      </Button>
+                      <Button size="sm" onClick={() => setRequests((current) => current.map((entry) => entry.id === request.id ? { ...entry, status: "resolved" } : entry))}>
+                        Done
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+
+            <Card className="p-5">
+              <h2 className="font-serif text-2xl">Kitchen pickup alerts</h2>
+              <p className="mt-1 text-sm text-cream/50">When kitchen marks completed, waiter collects and serves.</p>
+              <div className="mt-4 grid gap-3">
+                {readyOrders.length ? readyOrders.map((order) => (
+                  <div key={order.id} className="rounded-lg border border-emerald-400/25 bg-emerald-400/10 p-3">
+                    <div className="flex justify-between gap-3">
+                      <span>{order.tableId} - {order.id}<span className="block text-xs text-cream/45">Food prepared. Collect and serve.</span></span>
+                      <Badge className="border-emerald-400/40 text-emerald-200">Ready</Badge>
+                    </div>
+                    <Button className="mt-3" size="sm" onClick={() => setReadyOrders((current) => current.filter((entry) => entry.id !== order.id))}>
+                      Mark served
+                    </Button>
+                  </div>
+                )) : <p className="rounded-lg border border-white/10 p-3 text-sm text-cream/50">No ready pickup alerts.</p>}
+              </div>
+            </Card>
+          </div>
+        </div>
+      </section>
+    </AppShell>
+  );
+}
+
 export function KitchenDashboard() {
   const [orders, setOrders] = useState<Order[]>(demoOrders);
   const groups = ["New Orders", "Accepted", "Preparing", "Ready", "Served"] as const;
