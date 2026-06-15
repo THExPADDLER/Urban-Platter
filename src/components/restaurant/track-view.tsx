@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { BellRing, CheckCircle2, Clock, Droplets, Plus, ReceiptText, UserRound } from "lucide-react";
+import { BellRing, CheckCircle2, Clock, Droplets, Plus, ReceiptText, ShoppingBag, Trash2, UserRound } from "lucide-react";
 import { useRestaurantStore } from "@/store/restaurant-store";
 import { demoOrders } from "@/lib/data";
 import { OrderStatus } from "@/lib/types";
@@ -16,15 +16,41 @@ const statuses: OrderStatus[] = ["Payment Pending", "Payment Verifying", "Order 
 
 export function TrackView() {
   const currentOrder = useRestaurantStore((state) => state.currentOrder);
-  const order = currentOrder ?? demoOrders[0];
+  const demoOrderVisible = useRestaurantStore((state) => state.demoOrderVisible);
+  const clearCurrentOrder = useRestaurantStore((state) => state.clearCurrentOrder);
+  const order = currentOrder ?? (demoOrderVisible ? demoOrders[0] : undefined);
   const [serviceNotice, setServiceNotice] = useState("");
-  const activeIndex = Math.max(0, statuses.indexOf(order.status));
-  const pct = ((activeIndex + 1) / statuses.length) * 100;
+  const activeIndex = order ? Math.max(0, statuses.indexOf(order.status)) : 0;
+  const pct = order ? ((activeIndex + 1) / statuses.length) * 100 : 0;
   const requests = useMemo(() => [
-    { label: "Call Waiter", icon: UserRound, message: `Waiter alert sent for ${order.tableId}. Someone will be with you shortly.` },
-    { label: "Request Water", icon: Droplets, message: `Water request sent to waiter for ${order.tableId}.` },
-    { label: "Request Bill", icon: ReceiptText, message: `Bill request sent. Your full table bill is visible below for cashier verification.` },
-  ], [order.tableId]);
+    { label: "Call Waiter", icon: UserRound, message: `Waiter alert sent for ${order?.tableId ?? "your table"}. Someone will be with you shortly.` },
+    { label: "Request Water", icon: Droplets, message: `Water request sent to waiter for ${order?.tableId ?? "your table"}.` },
+    { label: "Request Bill", icon: ReceiptText, message: "Bill request sent. Your full table bill is visible below for cashier verification." },
+  ], [order?.tableId]);
+
+  if (!order) {
+    return (
+      <AppShell mode="customer">
+        <section className="mx-auto max-w-4xl px-4 py-10">
+          <Card className="grid min-h-[28rem] place-items-center p-8 text-center">
+            <div>
+              <motion.div animate={{ y: [0, -10, 0] }} transition={{ duration: 2.4, repeat: Infinity }} className="mx-auto grid h-20 w-20 place-items-center rounded-full border border-gold/35 bg-gold/10 text-gold">
+                <ShoppingBag size={34} />
+              </motion.div>
+              <h1 className="mt-5 font-serif text-4xl">No live order right now</h1>
+              <p className="mt-3 max-w-md text-sm leading-6 text-cream/58">
+                The demo order has been cleared. Scan your table QR or place a fresh dine-in order to start live tracking again.
+              </p>
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
+                <Button asChild><Link href="/table-menu">Browse menu</Link></Button>
+                <Button asChild variant="outline"><Link href="/">Back to restaurant</Link></Button>
+              </div>
+            </div>
+          </Card>
+        </section>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell mode="customer">
@@ -35,9 +61,16 @@ export function TrackView() {
               <p className="text-sm uppercase tracking-[0.25em] text-gold">{order.id} - {order.tableId}</p>
               <h1 className="mt-2 font-serif text-4xl">Live order tracking</h1>
             </div>
-            <motion.div animate={{ scale: [1, 1.03, 1] }} transition={{ duration: 1.8, repeat: Infinity }} className="rounded-2xl bg-gold/10 px-4 py-3 text-gold">
-              <Clock className="mb-1 inline" size={16} /> Approx Delivery: {order.estimatedMinutes} mins remaining
-            </motion.div>
+            <div className="flex flex-wrap items-center gap-3">
+              {!currentOrder ? (
+                <Button variant="outline" onClick={clearCurrentOrder}>
+                  <Trash2 size={16} /> Clear demo order
+                </Button>
+              ) : null}
+              <motion.div animate={{ scale: [1, 1.03, 1] }} transition={{ duration: 1.8, repeat: Infinity }} className="rounded-2xl bg-gold/10 px-4 py-3 text-gold">
+                <Clock className="mb-1 inline" size={16} /> Approx Delivery: {order.estimatedMinutes} mins remaining
+              </motion.div>
+            </div>
           </div>
           <div className="relative mt-8 h-3 overflow-hidden rounded-full bg-white/10">
             <motion.div className="h-full rounded-full bg-gradient-to-r from-gold to-[#f5d76e]" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.9 }} />

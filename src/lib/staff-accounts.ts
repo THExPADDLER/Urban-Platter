@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "crypto";
 import { StaffRole, StaffUser } from "./types";
 import { staffUsers } from "./data";
-import { isStaffRole } from "./staff-auth";
+import { isOperationalStaffRole } from "./staff-auth";
 
 export interface StaffAccount extends StaffUser {
   userId: string;
@@ -20,13 +20,15 @@ function pinHash(pin: string) {
 }
 
 function seedAccounts(): StaffAccount[] {
-  return staffUsers.map((staff) => ({
-    ...staff,
-    userId: seedUserId(staff.role),
-    username: seedUserId(staff.role),
-    pinHash: "",
-    createdAt: new Date().toISOString(),
-  }));
+  return staffUsers
+    .filter((staff) => isOperationalStaffRole(staff.role))
+    .map((staff) => ({
+      ...staff,
+      userId: seedUserId(staff.role),
+      username: seedUserId(staff.role),
+      pinHash: "",
+      createdAt: new Date().toISOString(),
+    }));
 }
 
 function store() {
@@ -44,7 +46,7 @@ export function createStaffAccount(input: { name: string; userId: string; pin: s
   const userId = input.userId.trim();
   const name = input.name.trim();
 
-  if (!name || !/^\d+$/.test(userId) || !/^\d{7}$/.test(input.pin) || !isStaffRole(input.role)) {
+  if (!name || !/^\d+$/.test(userId) || !/^\d{7}$/.test(input.pin) || !isOperationalStaffRole(input.role)) {
     throw new Error("Name, numeric user ID, role and a 7 digit PIN are required.");
   }
 

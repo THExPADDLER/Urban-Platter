@@ -23,7 +23,7 @@ import {
 import { categories, demoOrders, menuItems, restaurantSettings, serviceRequests, staffUsers, tables } from "@/lib/data";
 import { DiningTable, ItemStatus, KitchenColumn, MenuItem, Order, OrderStatus, PaymentStatus, RestaurantSettings, ServiceRequest, StaffRole, StaffUser } from "@/lib/types";
 import { canAccess, roleLabel } from "@/lib/rbac";
-import { staffRoles } from "@/lib/staff-auth";
+import { operationalStaffRoles } from "@/lib/staff-auth";
 import { cn, currency, minutesFromNow } from "@/lib/utils";
 import { AppShell } from "@/components/layout/app-shell";
 import { Badge } from "@/components/ui/badge";
@@ -583,7 +583,7 @@ export function AdminStaff() {
   }
 
   return (
-    <ManagementPage title="Staff user management" subtitle="Admin creates numeric staff IDs and 7 digit PINs for Waiter, Kitchen, Cashier, Admin and Super Admin roles.">
+    <ManagementPage title="Staff user management" subtitle="Admin creates numeric staff IDs and 7 digit PINs for waiter, kitchen and cashier roles.">
       <div className="grid gap-5">
         <Card className="p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -644,7 +644,7 @@ export function AdminStaff() {
             <form className="mt-5 grid gap-4" onSubmit={createAccount}>
               <Field label="Role">
                 <select className="h-11 rounded-lg border border-white/10 bg-black/50 px-3 text-sm text-cream" value={draft.role} onChange={(event) => setDraft((current) => ({ ...current, role: event.target.value as StaffRole }))}>
-                  {staffRoles.map((role) => <option key={role} value={role}>{roleLabel(role)}</option>)}
+                  {operationalStaffRoles.map((role) => <option key={role} value={role}>{roleLabel(role)}</option>)}
                 </select>
               </Field>
               <Field label="Staff Name">

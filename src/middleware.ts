@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { allowedRolesForPath, isStaffRole, STAFF_ROLE_COOKIE, STAFF_SESSION_COOKIE, STAFF_SESSION_VALUE } from "@/lib/staff-auth";
+import { allowedRolesForPath, isAdminPath, isStaffRole, STAFF_ROLE_COOKIE, STAFF_SESSION_COOKIE, STAFF_SESSION_VALUE } from "@/lib/staff-auth";
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -13,14 +13,20 @@ export function middleware(request: NextRequest) {
   const role = request.cookies.get(STAFF_ROLE_COOKIE)?.value;
 
   if (session !== STAFF_SESSION_VALUE || !isStaffRole(role)) {
+    if (isAdminPath(pathname)) return redirectToPublicHome(request);
     return redirectToStaffLogin(request, "login");
   }
 
   if (!allowedRoles.includes(role)) {
+    if (isAdminPath(pathname)) return redirectToPublicHome(request);
     return redirectToStaffLogin(request, "role");
   }
 
   return NextResponse.next();
+}
+
+function redirectToPublicHome(request: NextRequest) {
+  return NextResponse.redirect(new URL("/", request.url));
 }
 
 function redirectToStaffLogin(request: NextRequest, reason: "login" | "role") {

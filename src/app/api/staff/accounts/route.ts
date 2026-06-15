@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createStaffAccount, deleteStaffAccount, listStaffAccounts, updateStaffPin } from "@/lib/staff-accounts";
-import { isStaffRole, STAFF_ROLE_COOKIE, STAFF_SESSION_COOKIE, STAFF_SESSION_VALUE } from "@/lib/staff-auth";
+import { isOperationalStaffRole, STAFF_ROLE_COOKIE, STAFF_SESSION_COOKIE, STAFF_SESSION_VALUE } from "@/lib/staff-auth";
 
 function canManageStaff(request: NextRequest) {
   const session = request.cookies.get(STAFF_SESSION_COOKIE)?.value;
@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
   if (!canManageStaff(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = (await request.json().catch(() => null)) as { name?: string; userId?: string; pin?: string; role?: string } | null;
-  if (!body?.name || !body.userId || !body.pin || !isStaffRole(body.role)) {
+  if (!body?.name || !body.userId || !body.pin || !isOperationalStaffRole(body.role)) {
     return NextResponse.json({ error: "Name, numeric user ID, 7 digit PIN and role are required." }, { status: 400 });
   }
 

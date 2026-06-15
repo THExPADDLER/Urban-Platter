@@ -5,9 +5,21 @@ export const STAFF_SESSION_COOKIE = "urban_platter_staff_session";
 export const STAFF_SESSION_VALUE = "active";
 
 export const staffRoles: StaffRole[] = ["SUPER_ADMIN", "ADMIN", "WAITER", "KITCHEN", "CASHIER"];
+export const operationalStaffRoles: StaffRole[] = ["WAITER", "KITCHEN", "CASHIER"];
+export const OWNER_VAULT_PATH = "/urban-platter-owner-vault";
 
 export function isStaffRole(value: string | undefined): value is StaffRole {
   return staffRoles.includes(value as StaffRole);
+}
+
+export function isOperationalStaffRole(value: string | undefined): value is StaffRole {
+  return operationalStaffRoles.includes(value as StaffRole);
+}
+
+export function isAdminPath(pathname: string) {
+  return pathname.startsWith("/admin") ||
+    pathname.startsWith("/restaurent-control-room/admin") ||
+    pathname.startsWith("/restaurent-control-room/super-admin");
 }
 
 export function allowedRolesForPath(pathname: string): StaffRole[] {

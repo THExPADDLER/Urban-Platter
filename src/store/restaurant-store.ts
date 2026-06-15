@@ -30,12 +30,14 @@ interface RestaurantState {
   favorites: string[];
   cart: CartItem[];
   currentOrder?: Order;
+  demoOrderVisible: boolean;
   setSession: (session: TableSession) => void;
   toggleFavorite: (itemId: string) => void;
   addToCart: (item: MenuItem, notes?: string[], customNote?: string) => void;
   updateQuantity: (itemId: string, quantity: number) => void;
   removeFromCart: (itemId: string) => void;
   clearCart: () => void;
+  clearCurrentOrder: () => void;
   placeOrder: (payload: {
     customerName: string;
     transactionId?: string;
@@ -82,6 +84,7 @@ export const useRestaurantStore = create<RestaurantState>()(
     (set, get) => ({
       favorites: [],
       cart: [ensureMandatoryWater([])[0]],
+      demoOrderVisible: true,
       setSession: (session) => set({ session }),
       toggleFavorite: (itemId) =>
         set((state) => ({
@@ -115,6 +118,7 @@ export const useRestaurantStore = create<RestaurantState>()(
           cart: itemId === MANDATORY_WATER_ITEM_ID ? ensureMandatoryWater(state.cart) : ensureMandatoryWater(state.cart.filter((entry) => entry.item.id !== itemId)),
         })),
       clearCart: () => set({ cart: ensureMandatoryWater([]) }),
+      clearCurrentOrder: () => set({ currentOrder: undefined, demoOrderVisible: false }),
       placeOrder: ({
         customerName,
         transactionId,
@@ -172,7 +176,7 @@ export const useRestaurantStore = create<RestaurantState>()(
           estimatedMinutes: 15,
           createdAt: new Date().toISOString(),
         };
-        set({ currentOrder: order, cart: ensureMandatoryWater([]) });
+        set({ currentOrder: order, cart: ensureMandatoryWater([]), demoOrderVisible: true });
         return order;
       },
       updateOrderStatus: (status) =>
