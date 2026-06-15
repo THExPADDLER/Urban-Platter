@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ChefHat, LayoutDashboard, ShoppingBag, ShieldCheck, Utensils } from "lucide-react";
+import { ChefHat, LayoutDashboard, LogOut, ShoppingBag, ShieldCheck, Utensils } from "lucide-react";
 import { useRestaurantStore, selectCartWithMandatoryWater } from "@/store/restaurant-store";
 import { Button } from "@/components/ui/button";
 
@@ -78,9 +78,14 @@ export function AppShell({
               </Link>
             </Button>
           ) : (
-            <Button asChild variant="outline" size="sm">
-              <Link href={mode === "admin" ? "/admin" : "/kitchen"}>{mode === "admin" ? "Admin" : "Staff"}</Link>
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button asChild variant="outline" size="sm">
+                <Link href={mode === "admin" ? "/admin" : "/kitchen"}>{mode === "admin" ? "Admin" : "Staff"}</Link>
+              </Button>
+              <Button asChild variant="ghost" size="sm">
+                <Link href="/api/staff/logout"><LogOut size={16} /> Logout</Link>
+              </Button>
+            </div>
           )}
         </nav>
       </header>

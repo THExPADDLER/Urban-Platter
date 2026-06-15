@@ -1,0 +1,37 @@
+import { NextRequest, NextResponse } from "next/server";
+import { allowedRolesForPath, isStaffRole, STAFF_ROLE_COOKIE, STAFF_SESSION_COOKIE, STAFF_SESSION_VALUE } from "@/lib/staff-auth";
+
+export function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const allowedRoles = allowedRolesForPath(pathname);
+
+  if (allowedRoles.length === 0) {
+    return NextResponse.next();
+  }
+
+  const session = request.cookies.get(STAFF_SESSION_COOKIE)?.value;
+  const role = request.cookies.get(STAFF_ROLE_COOKIE)?.value;
+
+  if (session !== STAFF_SESSION_VALUE || !isStaffRole(role)) {
+    return redirectToStaffLogin(request, "login");
+  }
+
+  if (!allowedRoles.includes(role)) {
+    return redirectToStaffLogin(request, "role");
+  }
+
+  return NextResponse.next();
+}
+
+function redirectToStaffLogin(request: NextRequest, reason: "login" | "role") {
+  const loginUrl = request.nextUrl.clone();
+  loginUrl.pathname = "/staff-login";
+  loginUrl.search = "";
+  loginUrl.searchParams.set("next", `${request.nextUrl.pathname}${request.nextUrl.search}`);
+  loginUrl.searchParams.set("reason", reason);
+  return NextResponse.redirect(loginUrl);
+}
+
+export const config = {
+  matcher: ["/admin/:path*", "/kitchen/:path*", "/cashier/:path*"],
+};

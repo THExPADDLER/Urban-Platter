@@ -1,0 +1,18 @@
+import { StaffRole } from "./types";
+
+export const STAFF_ROLE_COOKIE = "urban_platter_staff_role";
+export const STAFF_SESSION_COOKIE = "urban_platter_staff_session";
+export const STAFF_SESSION_VALUE = "active";
+
+export const staffRoles: StaffRole[] = ["SUPER_ADMIN", "ADMIN", "KITCHEN", "CASHIER"];
+
+export function isStaffRole(value: string | undefined): value is StaffRole {
+  return staffRoles.includes(value as StaffRole);
+}
+
+export function allowedRolesForPath(pathname: string): StaffRole[] {
+  if (pathname.startsWith("/kitchen")) return ["SUPER_ADMIN", "KITCHEN"];
+  if (pathname.startsWith("/cashier")) return ["SUPER_ADMIN", "CASHIER"];
+  if (pathname.startsWith("/admin")) return ["SUPER_ADMIN", "ADMIN"];
+  return [];
+}
