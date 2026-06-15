@@ -78,7 +78,7 @@ export function TrackView() {
                 </Button>
               ))}
               <Button asChild className="justify-start">
-                <Link href="/menu"><Plus size={16} /> Order more items</Link>
+                <Link href="/table-menu"><Plus size={16} /> Order more items</Link>
               </Button>
             </div>
             <p className="mt-4 flex items-center gap-2 text-xs text-cream/50"><BellRing size={14} /> Waiter receives call, water, bill and pickup alerts.</p>

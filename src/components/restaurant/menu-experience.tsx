@@ -16,7 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 const quickNotes = ["Less Spicy", "Extra Cheese", "No Onion", "No Garlic"];
 
-export function MenuExperience() {
+export function MenuExperience({ orderingEnabled = false }: { orderingEnabled?: boolean }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [diet, setDiet] = useState<"all" | "veg" | "non-veg">("all");
@@ -27,8 +27,8 @@ export function MenuExperience() {
   const favorites = useRestaurantStore((state) => state.favorites);
   const toggleFavorite = useRestaurantStore((state) => state.toggleFavorite);
   const storedCart = useRestaurantStore((state) => state.cart);
-  const cart = selectCartWithMandatoryWater(storedCart);
-  const cartCount = cart.reduce((sum, entry) => sum + entry.quantity, 0);
+  const cart = orderingEnabled ? selectCartWithMandatoryWater(storedCart) : [];
+  const cartCount = orderingEnabled ? cart.reduce((sum, entry) => sum + entry.quantity, 0) : 0;
   const totals = selectCartTotals(cart);
 
   useEffect(() => {
@@ -50,6 +50,7 @@ export function MenuExperience() {
   }, [category, diet, query, sort]);
 
   function handleAdd(item: MenuItem, notes: string[]) {
+    if (!orderingEnabled) return;
     addToCart(item, notes);
     setAddedItem(item.name);
     window.setTimeout(() => setAddedItem(null), 1300);
@@ -64,10 +65,12 @@ export function MenuExperience() {
       >
         <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/66 to-black/15" />
         <div className="relative max-w-2xl">
-          <Badge><Sparkles size={14} /> Your private table menu</Badge>
-          <h1 className="mt-5 font-serif text-4xl leading-tight text-cream sm:text-6xl">Order like the evening was designed for you.</h1>
+          <Badge><Sparkles size={14} /> Urban Platter Menu</Badge>
+          <h1 className="mt-5 font-serif text-4xl leading-tight text-cream sm:text-6xl">{orderingEnabled ? "Order like the evening was designed for you." : "Explore our signature menu."}</h1>
           <p className="mt-4 max-w-xl text-sm leading-6 text-cream/70 sm:text-base">
-            Browse signature plates, swipe categories, add chef notes and send everything to the kitchen without leaving the table.
+            {orderingEnabled
+              ? "Browse signature plates, swipe categories, add chef notes and send everything to the kitchen without leaving the table."
+              : "Browse starters, mains, drinks and desserts before you visit Urban Platter."}
           </p>
           <div className="mt-6 grid max-w-lg grid-cols-3 gap-3 text-center text-xs text-cream/70">
             <div className="rounded-2xl border border-white/10 bg-black/35 p-3 backdrop-blur"><span className="block text-lg font-semibold text-gold">15m</span>Avg prep</div>
@@ -127,6 +130,7 @@ export function MenuExperience() {
                 isFavorite={favorites.includes(item.id)}
                 onFavorite={() => toggleFavorite(item.id)}
                 onAdd={(notes) => handleAdd(item, notes)}
+                orderingEnabled={orderingEnabled}
               />
             ))}
           </AnimatePresence>
@@ -134,7 +138,7 @@ export function MenuExperience() {
       )}
 
       <AnimatePresence>
-        {addedItem && (
+        {orderingEnabled && addedItem && (
           <motion.div
             initial={{ opacity: 0, y: 20, scale: 0.92 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -184,7 +188,21 @@ function CategoryPill({ active, onClick, children }: { active: boolean; onClick:
   );
 }
 
-function MenuCard({ item, index, isFavorite, onFavorite, onAdd }: { item: MenuItem; index: number; isFavorite: boolean; onFavorite: () => void; onAdd: (notes: string[]) => void }) {
+function MenuCard({
+  item,
+  index,
+  isFavorite,
+  onFavorite,
+  onAdd,
+  orderingEnabled,
+}: {
+  item: MenuItem;
+  index: number;
+  isFavorite: boolean;
+  onFavorite: () => void;
+  onAdd: (notes: string[]) => void;
+  orderingEnabled: boolean;
+}) {
   const [selectedNotes, setSelectedNotes] = useState<string[]>([]);
   const [tapped, setTapped] = useState(false);
 
@@ -213,9 +231,11 @@ function MenuCard({ item, index, isFavorite, onFavorite, onAdd }: { item: MenuIt
           style={{ backgroundImage: `url(${item.image})` }}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/92 via-black/20 to-transparent" />
-        <button type="button" onClick={(event) => { event.stopPropagation(); onFavorite(); }} className="absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-black/55 text-gold backdrop-blur">
-          <Heart size={18} fill={isFavorite ? "currentColor" : "none"} />
-        </button>
+        {orderingEnabled ? (
+          <button type="button" onClick={(event) => { event.stopPropagation(); onFavorite(); }} className="absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-black/55 text-gold backdrop-blur">
+            <Heart size={18} fill={isFavorite ? "currentColor" : "none"} />
+          </button>
+        ) : null}
         <Badge className={cn("absolute left-3 top-3", item.type === "veg" ? "border-emerald-400/40 text-emerald-300" : "border-red-400/40 text-red-300")}>{item.type}</Badge>
         <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-3">
           <h3 className="font-serif text-2xl text-cream">{item.name}</h3>
@@ -232,22 +252,30 @@ function MenuCard({ item, index, isFavorite, onFavorite, onAdd }: { item: MenuIt
             {(item.quantityAvailable ?? 0) <= (item.lowStockThreshold ?? -1) ? "Low stock" : `${item.quantityAvailable ?? "Live"} left`}
           </span>
         </div>
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          {quickNotes.map((note) => (
-            <button
-              key={note}
-              onClick={() => setSelectedNotes((current) => current.includes(note) ? current.filter((entry) => entry !== note) : [...current, note])}
-              className={cn("shrink-0 rounded-full border px-3 py-1.5 text-xs transition", selectedNotes.includes(note) ? "border-gold bg-gold/20 text-gold" : "border-white/10 text-cream/50")}
-            >
-              {note}
-            </button>
-          ))}
-        </div>
-        <motion.div whileTap={{ scale: 0.96 }}>
-          <Button className="w-full" onClick={() => onAdd(selectedNotes)} disabled={!item.availability}>
-            <Plus size={16} /> {item.availability ? "Add to cart" : "Currently Unavailable"}
-          </Button>
-        </motion.div>
+        {orderingEnabled ? (
+          <>
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {quickNotes.map((note) => (
+                <button
+                  key={note}
+                  onClick={() => setSelectedNotes((current) => current.includes(note) ? current.filter((entry) => entry !== note) : [...current, note])}
+                  className={cn("shrink-0 rounded-full border px-3 py-1.5 text-xs transition", selectedNotes.includes(note) ? "border-gold bg-gold/20 text-gold" : "border-white/10 text-cream/50")}
+                >
+                  {note}
+                </button>
+              ))}
+            </div>
+            <motion.div whileTap={{ scale: 0.96 }}>
+              <Button className="w-full" onClick={() => onAdd(selectedNotes)} disabled={!item.availability}>
+                <Plus size={16} /> {item.availability ? "Add to cart" : "Currently Unavailable"}
+              </Button>
+            </motion.div>
+          </>
+        ) : (
+          <div className="rounded-2xl border border-gold/20 bg-gold/5 p-3 text-sm text-gold">
+            Available for dine-in service
+          </div>
+        )}
       </div>
     </motion.article>
   );

@@ -61,7 +61,7 @@ export default function SecureTablePage() {
           <h1 className="mt-3 font-serif text-5xl leading-tight sm:text-7xl">Your table is ready.</h1>
           <p className="mt-4 max-w-xl text-lg leading-8 text-cream/65">A secure Urban Platter session is active. Browse beautifully, add chef notes, pay by UPI and track your courses live.</p>
           <div className="mt-7 flex flex-wrap gap-3">
-            <Button asChild size="lg"><Link href="/menu"><Utensils size={18} /> Begin ordering</Link></Button>
+            <Button asChild size="lg"><Link href="/table-menu"><Utensils size={18} /> Begin ordering</Link></Button>
             <Button asChild size="lg" variant="outline"><Link href="/track-order">Track order</Link></Button>
           </div>
         </motion.div>

@@ -32,7 +32,7 @@ export function CartView() {
                   <div>
                     <h2 className="mt-5 font-serif text-3xl">Your cart is waiting.</h2>
                     <p className="mt-2 max-w-sm text-cream/58">Add a signature plate or a chilled drink and your table order will come alive.</p>
-                    <Button asChild className="mt-6"><Link href="/menu">Browse menu</Link></Button>
+                    <Button asChild className="mt-6"><Link href="/table-menu">Browse menu</Link></Button>
                   </div>
                 </Card>
               </motion.div>
